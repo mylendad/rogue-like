@@ -145,19 +145,26 @@ def _corridor_geometry(
 ) -> tuple[tuple[Coord, Coord], list[Coord]]:
     """Двери и клетки коридора между соседними секциями (D4).
 
-    Л-трасса идёт по «улице» вдоль границ секций: комнаты стоят в
-    отступе от границ секций, поэтому трасса не пересекает чужие
-    стены; конец пути — дверной проём в стене второй комнаты.
+    Ориентация соседства определяется по ряду/колонке секций, а не по
+    координатам комнат: комнаты соседних по вертикали секций смещены
+    и по x тоже, и сравнение координат ошибочно выбрало бы
+    горизонтальную трассу с дверьми в боковых стенах. Л-трасса идёт
+    по «улице» вдоль границ секций: комнаты стоят в отступе от границ
+    секций, поэтому трасса не пересекает чужие стены; конец пути —
+    дверной проём в стене второй комнаты.
     """
-    if second.x > first.x:  # вторая комната восточнее
-        door_first = Coord(first.x2, rng.randint(first.y + 1, first.y2 - 1))
-        door_second = Coord(second.x, rng.randint(second.y + 1, second.y2 - 1))
-        corner = Coord(door_second.x - 1, door_first.y)
-        cells = _straight(door_first, corner)
-        cells += _straight(corner, Coord(door_second.x - 1, door_second.y))[1:]
-        cells.append(door_second)
-        return (door_first, door_second), cells
-    if second.x < first.x:  # вторая комната западнее
+    first_row = first.y // config.SECTION_SIZE
+    second_row = second.y // config.SECTION_SIZE
+    if first_row == second_row:  # соседние секции в одном ряду сетки
+        if second.x > first.x:  # вторая комната восточнее
+            door_first = Coord(first.x2, rng.randint(first.y + 1, first.y2 - 1))
+            door_second = Coord(second.x, rng.randint(second.y + 1, second.y2 - 1))
+            corner = Coord(door_second.x - 1, door_first.y)
+            cells = _straight(door_first, corner)
+            cells += _straight(corner, Coord(door_second.x - 1, door_second.y))[1:]
+            cells.append(door_second)
+            return (door_first, door_second), cells
+        # вторая комната западнее
         door_first = Coord(first.x, rng.randint(first.y + 1, first.y2 - 1))
         door_second = Coord(second.x2, rng.randint(second.y + 1, second.y2 - 1))
         corner = Coord(door_second.x + 1, door_first.y)
