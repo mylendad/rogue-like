@@ -262,11 +262,21 @@ class GameSession:
             del self.elixir_effects[attribute]
 
     def pick_up_item(self) -> bool:
-        """Подбирает предмет под персонажем, оставляя его на карте при отказе."""
+        """Подбирает предмет под персонажем, оставляя его на карте при отказе.
+
+        Сокровище не занимает рюкзак: его стоимость сразу зачисляется
+        в накопленные сокровища сессии.
+        """
         if self.level is None or self.character.pos is None:
             return False
         item = self.level.items.get(self.character.pos)
-        if item is None or not self.character.backpack.add(item):
+        if item is None:
+            return False
+        if item.item_type is ItemType.TREASURE:
+            self.record_treasure(item.worth or 0)
+            del self.level.items[self.character.pos]
+            return True
+        if not self.character.backpack.add(item):
             return False
         del self.level.items[self.character.pos]
         return True

@@ -27,13 +27,52 @@ def test_auto_pickup_on_move():
     session.character.pos = pos
     level.player_pos = pos
 
+    item = Item(item_type=ItemType.FOOD, subtype="bread", health_gain=1)
+    level.items[Coord(2, 1)] = item
+
+    assert session.try_move_or_attack(1, 0) is True
+    assert Coord(2, 1) not in level.items
+    assert item in session.character.backpack.items_of(ItemType.FOOD)
+    assert session.character.pos == Coord(2, 1)
+
+
+def test_treasure_pickup_credits_counter_not_backpack():
+    session = default_session()
+    level = make_level()
+    session.level = level
+    pos = Coord(1, 1)
+    session.character.pos = pos
+    level.player_pos = pos
+
     item = Item(item_type=ItemType.TREASURE, subtype="gem", worth=10)
     level.items[Coord(2, 1)] = item
 
     assert session.try_move_or_attack(1, 0) is True
     assert Coord(2, 1) not in level.items
-    assert item in session.character.backpack.items_of(ItemType.TREASURE)
-    assert session.character.pos == Coord(2, 1)
+    assert session.character.backpack.items_of(ItemType.TREASURE) == []
+    assert session.stats.treasures_collected == 10
+
+
+def test_treasure_pickup_with_full_backpack():
+    session = default_session()
+    level = make_level()
+    session.level = level
+    pos = Coord(1, 1)
+    session.character.pos = pos
+    level.player_pos = pos
+
+    for i in range(9):
+        session.character.backpack.add(
+            Item(item_type=ItemType.FOOD, subtype=f"bread{i}", health_gain=1)
+        )
+
+    item = Item(item_type=ItemType.TREASURE, subtype="gem", worth=7)
+    level.items[Coord(2, 1)] = item
+
+    assert session.try_move_or_attack(1, 0) is True
+    assert Coord(2, 1) not in level.items
+    assert session.stats.treasures_collected == 7
+    assert len(session.character.backpack.items_of(ItemType.FOOD)) == 9
 
 
 def test_full_backpack_pickup_keeps_item_and_counts_move():
@@ -46,14 +85,14 @@ def test_full_backpack_pickup_keeps_item_and_counts_move():
 
     for i in range(9):
         session.character.backpack.add(
-            Item(item_type=ItemType.TREASURE, subtype=f"gem{i}", worth=1)
+            Item(item_type=ItemType.FOOD, subtype=f"bread{i}", health_gain=1)
         )
 
-    item = Item(item_type=ItemType.TREASURE, subtype="extra", worth=10)
+    item = Item(item_type=ItemType.FOOD, subtype="extra", health_gain=1)
     level.items[Coord(2, 1)] = item
 
     assert session.try_move_or_attack(1, 0) is True
     assert Coord(2, 1) in level.items
-    assert item not in session.character.backpack.items_of(ItemType.TREASURE)
+    assert item not in session.character.backpack.items_of(ItemType.FOOD)
     assert session.character.pos == Coord(2, 1)
     assert session.stats.cells_walked == 1
